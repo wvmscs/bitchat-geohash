@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-19
+
 ### Fixed
 - A temporary DNS failure ("Try again", `EAI_AGAIN`) no longer marks a relay dead. When the
   machine's resolver stopped answering for a moment, every relay was set aside at once and
