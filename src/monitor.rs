@@ -1261,6 +1261,22 @@ impl State {
                 connection,
                 state,
             } => {
+                // A connection that opens disproves a "down" verdict (a probe
+                // that timed out, or a DNS failure at start-up): the page
+                // would otherwise show "down" for a relay that delivers.
+                if state == ConnState::Connected
+                    && self
+                        .verdicts
+                        .get(&relay)
+                        .is_some_and(|v| v.status == Status::Down)
+                {
+                    let verdict = Verdict {
+                        status: Status::Ok,
+                        text: "usable (connected after a failed probe)".to_owned(),
+                    };
+                    let _ = self.writer.send(verdict.to_write(&relay, self.now()));
+                    self.verdicts.insert(relay.clone(), verdict);
+                }
                 if let ConnState::Abandoned { auth, reason } = &state {
                     let status = if *auth { Status::Auth } else { Status::Dead };
                     let verdict = Verdict {
