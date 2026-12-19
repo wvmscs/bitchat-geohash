@@ -1160,15 +1160,25 @@ impl State {
     fn on_probed(&mut self, verdicts: BTreeMap<String, Verdict>) {
         let now = self.now();
         let mut dropped = Vec::new();
+        let mut usable = Vec::new();
         for (relay, v) in &verdicts {
             let _ = self.writer.send(v.to_write(relay, now));
-            if !v.status.worth_listening() {
+            if v.status.worth_listening() {
+                usable.push(relay.as_str());
+            } else {
                 tracing::warn!(%relay, verdict = %v.text, "relay set aside");
                 dropped.push(relay.as_str());
             }
         }
         self.plan.drop_relays(&dropped);
-        if !dropped.is_empty() {
+        // A probe that finishes after the relay's connection was abandoned
+        // (a temporary failure) puts it back: the verdict shown and the plan
+        // must agree.
+        let revived = self.plan.revive_relays(&usable);
+        for relay in &revived {
+            tracing::info!(%relay, "relay listened to again: the probe found it usable");
+        }
+        if !dropped.is_empty() || !revived.is_empty() {
             self.listener.sync(&self.plan);
         }
         self.verdicts.extend(verdicts);

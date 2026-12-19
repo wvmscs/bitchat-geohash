@@ -9,6 +9,10 @@
   is now "down" and the listener tries again with its backoff. An unknown host stays dead.
 - A relay probed "down" at start-up (no answer in time, DNS failure) becomes "ok" when its
   connection opens. Before, the cell's details showed "down" for a relay that delivered events.
+- An HTTP 429 answer (Too Many Requests) no longer marks a relay dead: the relay limits the
+  rate of connections. The relay is "down" and the listener tries again with its backoff.
+- A relay whose connection was abandoned, then found usable by a probe that ended later, is
+  listened to again. Before, the page showed it "ok" while it stayed set aside.
 - The "too many tabs" alert has a Close button. It stays until the user closes it, or until the
   live stream starts by itself.
 
