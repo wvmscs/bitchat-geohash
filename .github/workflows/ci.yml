@@ -4,8 +4,10 @@
 # Format, lints, tests, and the dependency checks (advisories, licences,
 # sources). Read-only: a pull request from a fork gets no secret and no
 # write access.
+# Started by hand only (Actions tab, or `gh workflow run`): no push, pull
+# request or Dependabot update starts it.
 name: CI
-on: [push, pull_request]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:

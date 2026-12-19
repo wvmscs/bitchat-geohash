@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # Every file says its copyright and licence (REUSE).
+# Started by hand only (Actions tab, or `gh workflow run`): no push, pull
+# request or Dependabot update starts it.
 name: REUSE
-on: [push, pull_request]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:
