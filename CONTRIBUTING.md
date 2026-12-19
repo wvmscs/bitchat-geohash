@@ -12,7 +12,7 @@ cargo deny check advisories licenses sources
 reuse lint
 ```
 
-The CI runs the same checks on every pull request.
+The CI runs the same checks. It is started by hand only (Actions tab, or `gh workflow run`).
 
 ## Rules
 
