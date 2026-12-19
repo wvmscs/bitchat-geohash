@@ -8,6 +8,10 @@
   never tried again while the program ran: 0 relays listened, every channel retired. The relay
   is now "down" and the listener tries again with its backoff. An unknown host stays dead.
 
+### Security
+- `Cargo.lock`: serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and url 2.5.9
+  (RUSTSEC-2026-0592); serde 1.0.230 and pin-project-lite 0.2.19 replace yanked versions.
+
 ## [0.5.0] - 2026-11-06
 
 ### Added
