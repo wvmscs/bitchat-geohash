@@ -323,3 +323,41 @@ async fn recent_verdicts_are_not_probed_again() {
     drop(monitor.shutdown().await.unwrap());
     assert!(rows() > after_first);
 }
+
+#[tokio::test]
+async fn a_down_relay_that_connects_becomes_ok() {
+    // A "down" verdict from a probe made a moment ago (here: written before
+    // the start, as a failed probe at start-up would), for a relay that
+    // answers now.
+    let relay = TestRelay::spawn("127.0.0.1:0").await.unwrap();
+    let clock = TestClock::new();
+    let mut store = Store::open_in_memory().unwrap();
+    store
+        .apply(&[bitchat_geohash::store::Write::Probe {
+            relay: relay.url(),
+            probed_at: clock.get(),
+            status: "down".into(),
+            detail: "unreachable: failed to lookup address information: Try again".into(),
+        }])
+        .unwrap();
+    let monitor = Monitor::start(
+        probing(&clock, true),
+        Some(directory_of(&[relay.url()])),
+        None,
+        store,
+    )
+    .await
+    .unwrap();
+    let mut status = None;
+    for _ in 0..150 {
+        status = monitor.relays().await.unwrap()[0].status;
+        if status == Some(Status::Ok) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(status, Some(Status::Ok), "the open connection disproves it");
+    let store = monitor.shutdown().await.unwrap();
+    assert_eq!(store.last_probe(&relay.url()).unwrap().unwrap().1, "ok");
+    relay.shutdown().await;
+}

@@ -7,6 +7,8 @@
   machine's resolver stopped answering for a moment, every relay was set aside at once and
   never tried again while the program ran: 0 relays listened, every channel retired. The relay
   is now "down" and the listener tries again with its backoff. An unknown host stays dead.
+- A relay probed "down" at start-up (no answer in time, DNS failure) becomes "ok" when its
+  connection opens. Before, the cell's details showed "down" for a relay that delivered events.
 
 ### Security
 - `Cargo.lock`: serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and url 2.5.9
