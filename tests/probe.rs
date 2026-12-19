@@ -54,6 +54,15 @@ async fn http_4xx_is_dead_5xx_is_down() {
 }
 
 #[tokio::test]
+async fn http_429_is_down() {
+    // Rate limited: the relay accepts connections again later.
+    assert_eq!(
+        status_of(&http_server("429 Too Many Requests").await).await,
+        Status::Down
+    );
+}
+
+#[tokio::test]
 async fn no_answer_is_down() {
     let url = silent_server().await;
     let v = probe_with_timeout(&url, "u09tv", Duration::from_millis(300)).await;

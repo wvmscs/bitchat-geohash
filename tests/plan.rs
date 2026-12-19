@@ -221,6 +221,20 @@ fn dead_relays_are_dropped_not_replaced() {
 }
 
 #[test]
+fn revived_relays_are_listened_to_again() {
+    let before = plan(&["u09tv"]);
+    let mut after = before.clone();
+    after.drop_relays(&["wss://relay.cypherflow.ai"]);
+    // Only a relay set aside comes back; the others are not "revived".
+    let revived = after.revive_relays(&["wss://relay.cypherflow.ai", "wss://never.dropped"]);
+    assert_eq!(revived, ["wss://relay.cypherflow.ai"]);
+    assert!(after.dead_relays().is_empty());
+    assert_eq!(after.relays().len(), 8);
+    assert!(!after.subscriptions("wss://relay.cypherflow.ai").is_empty());
+    assert!(before.diff(&after).relays.is_empty());
+}
+
+#[test]
 fn new_plan_connects_new_relays() {
     let paris = plan(&["u09tv"]);
     let both = plan(&["u09tv", "9q8yy"]);

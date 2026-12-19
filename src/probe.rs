@@ -212,7 +212,11 @@ fn is_permanent(e: &(dyn StdError + 'static)) -> bool {
 pub(crate) fn is_permanent_ws(e: &WsError) -> bool {
     match e {
         WsError::Tls(_) | WsError::Url(_) => true,
-        WsError::Http(response) => response.status().is_client_error(),
+        // 429 Too Many Requests: the relay limits the rate of connections,
+        // and accepts them again later. Every other 4xx is permanent.
+        WsError::Http(response) => {
+            response.status().is_client_error() && response.status().as_u16() != 429
+        }
         WsError::Io(io) => {
             matches!(
                 io.kind(),

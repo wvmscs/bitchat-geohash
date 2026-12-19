@@ -365,6 +365,17 @@ impl ListenPlan {
         self.dead.extend(relays.iter().map(|r| r.to_string()));
     }
 
+    /// Listens to these relays again: a later probe found them usable (a
+    /// connection abandoned on a failure that has gone away). Returns those
+    /// actually set aside until now.
+    pub fn revive_relays(&mut self, relays: &[&str]) -> Vec<String> {
+        relays
+            .iter()
+            .filter(|r| self.dead.remove(**r))
+            .map(|r| r.to_string())
+            .collect()
+    }
+
     pub fn dead_relays(&self) -> Vec<String> {
         self.dead.iter().cloned().collect()
     }
