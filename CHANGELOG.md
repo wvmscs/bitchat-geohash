@@ -14,6 +14,12 @@
 - `Cargo.lock`: serde_json 1.0.157 (RUSTSEC-2026-0649, -0650, -0659) and url 2.5.9
   (RUSTSEC-2026-0592); serde 1.0.230 and pin-project-lite 0.2.19 replace yanked versions.
 
+### Changed
+- Dependencies: k256 0.14 and sha2 0.11; tokio 1.54.2, hyper 1.13.1, hyper-util 0.1.22,
+  reqwest 0.13.5, rustls-pki-types 1.16.0, tracing 0.1.45, tracing-subscriber 0.3.24;
+  cargo-deny-action 2.1.5. rustls stays at 0.23.46: 0.23.49 deprecates the ring provider,
+  which this crate installs; the move to another provider is a separate change.
+
 ## [0.5.0] - 2026-11-06
 
 ### Added

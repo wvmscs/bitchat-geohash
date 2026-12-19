@@ -99,7 +99,8 @@ impl Event {
         ) else {
             return Err(InvalidEvent::BadEncoding);
         };
-        let key = VerifyingKey::from_bytes(&pk).map_err(|_| InvalidEvent::BadPublicKey)?;
+        let pk = <[u8; 32]>::try_from(pk.as_slice()).map_err(|_| InvalidEvent::BadPublicKey)?;
+        let key = VerifyingKey::from_bytes(&pk.into()).map_err(|_| InvalidEvent::BadPublicKey)?;
         let sig = Signature::try_from(sig.as_slice()).map_err(|_| InvalidEvent::BadSignature)?;
         key.verify_raw(&id, &sig)
             .map_err(|_| InvalidEvent::BadSignature)
