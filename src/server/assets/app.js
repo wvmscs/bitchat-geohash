@@ -42,6 +42,7 @@ const state = {
   scale: "participants",
   max: 1,             // scale maximum at the level shown
   link: "connecting",
+  tabsClosed: false,  // the user closed the "too many tabs" alert
   focus: null,        // cell descended into (breadcrumb), or null
   home: null,         // level shown before the first descent
   wanted: parseHash(location.hash), // level and scale asked by the URL
@@ -725,8 +726,15 @@ function buildPanel() {
   // the panel is folded.
   ui.place = el("span", "place muted small");
   ui.link.append(el("span", "dot"), ui.linkText, ui.start, ui.place);
+  // Shown until the user closes it, or until the stream starts by itself.
   ui.tabs = el("div", "warn",
-    "too many tabs open on this server: close one, or enable TLS (HTTP/2)");
+    "too many tabs open on this server: close one, or enable TLS (HTTP/2) ");
+  const tabsClose = el("button", null, "Close");
+  tabsClose.addEventListener("click", () => {
+    state.tabsClosed = true;
+    updatePanel();
+  });
+  ui.tabs.append(tabsClose);
 
   const body = el("div", "body");
   ui.crumbs = el("nav", "crumbs");
@@ -919,7 +927,7 @@ function updatePanel() {
     paused: "paused while the tab is hidden",
   }[state.link];
   ui.start.textContent = state.params ? ` · #${state.params.start}` : "";
-  ui.tabs.hidden = state.link !== "tabs";
+  ui.tabs.hidden = state.link !== "tabs" || state.tabsClosed;
 
   if (state.status) {
     const s = state.status;
@@ -1000,6 +1008,8 @@ let helloTimer = null;
 let retryTimer = null;
 
 function setLink(link) {
+  // A new failure shows the alert again, even after the user closed it.
+  if (link === "tabs" && state.link !== "tabs") state.tabsClosed = false;
   state.link = link;
   updatePanel();
 }
