@@ -201,7 +201,10 @@ pub async fn probe_where(
 }
 
 /// Failures a retry won't fix. rustls certificate and handshake errors reach
-/// us as `Io(InvalidData)`; DNS failures as an uncategorised I/O error.
+/// us as `Io(InvalidData)`; DNS failures as an uncategorised I/O error. A
+/// temporary DNS failure (`EAI_AGAIN`: the resolver did not answer) is not
+/// one: it says nothing about the relay, and when the machine's resolver
+/// fails it fails for every relay at once.
 fn is_permanent(e: &(dyn StdError + 'static)) -> bool {
     e.downcast_ref::<WsError>().is_some_and(is_permanent_ws)
 }
@@ -214,10 +217,21 @@ pub(crate) fn is_permanent_ws(e: &WsError) -> bool {
             matches!(
                 io.kind(),
                 ErrorKind::ConnectionRefused | ErrorKind::InvalidData
-            ) || io.to_string().contains("failed to lookup address")
+            ) || is_unknown_host(&io.to_string())
         }
         _ => false,
     }
+}
+
+/// Whether an I/O error message is a DNS failure that names an unknown host,
+/// as opposed to a temporary one. The standard library gives the resolver's
+/// text only: glibc says "Try again" or "Temporary failure in name
+/// resolution" for `EAI_AGAIN`, macOS "temporary failure", Windows
+/// "a temporary error" for `WSATRY_AGAIN`.
+fn is_unknown_host(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    lower.contains("failed to lookup address")
+        && !(lower.contains("try again") || lower.contains("temporary"))
 }
 
 enum Outcome {
@@ -260,4 +274,50 @@ async fn read_channel(url: &str, geohash: &str) -> Result<Outcome, Box<dyn StdEr
         }
     }
     Err("connection closed before EOSE".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn io(kind: ErrorKind, message: &str) -> WsError {
+        WsError::Io(std::io::Error::new(kind, message.to_owned()))
+    }
+
+    #[test]
+    fn unknown_host_is_permanent() {
+        for text in [
+            "failed to lookup address information: Name or service not known",
+            "failed to lookup address information: nodename nor servname provided, or not known",
+        ] {
+            assert!(is_permanent_ws(&io(ErrorKind::Other, text)), "{text}");
+        }
+    }
+
+    #[test]
+    fn temporary_dns_failure_is_not_permanent() {
+        // As seen on Linux when the resolver did not answer (EAI_AGAIN).
+        for text in [
+            "failed to lookup address information: Try again",
+            "failed to lookup address information: Temporary failure in name resolution",
+            "failed to lookup address information: This is usually a temporary error during \
+             hostname resolution and means that the local server did not receive a response \
+             from an authoritative server.",
+        ] {
+            assert!(!is_permanent_ws(&io(ErrorKind::Other, text)), "{text}");
+        }
+    }
+
+    #[test]
+    fn refused_and_tls_stay_permanent() {
+        assert!(is_permanent_ws(&io(
+            ErrorKind::ConnectionRefused,
+            "refused"
+        )));
+        assert!(is_permanent_ws(&io(
+            ErrorKind::InvalidData,
+            "bad certificate"
+        )));
+        assert!(!is_permanent_ws(&io(ErrorKind::ConnectionReset, "reset")));
+    }
 }

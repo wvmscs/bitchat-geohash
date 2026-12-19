@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- A temporary DNS failure ("Try again", `EAI_AGAIN`) no longer marks a relay dead. When the
+  machine's resolver stopped answering for a moment, every relay was set aside at once and
+  never tried again while the program ran: 0 relays listened, every channel retired. The relay
+  is now "down" and the listener tries again with its backoff. An unknown host stays dead.
+
 ## [0.5.0] - 2026-11-06
 
 ### Added
