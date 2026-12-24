@@ -25,7 +25,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tracing = "0.1"
-rusqlite = { version = "0.41", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 # Relay list downloads (24 h reload). No bundled crypto provider: the ring one
 # is installed process-wide, as for the WebSocket connections.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
