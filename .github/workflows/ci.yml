@@ -4,14 +4,21 @@
 # Format, lints, tests, and the dependency checks (advisories, licences,
 # sources). Read-only: a pull request from a fork gets no secret and no
 # write access.
-# Started by hand only (Actions tab, or `gh workflow run`): no push, pull
-# request or Dependabot update starts it.
+# Started by hand (Actions tab, or `gh workflow run`), or by a pull request to
+# main from a fork, after the maintainer approves it. No push, pull request from
+# this repository or Dependabot update starts it.
 name: CI
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
   test:
+    # A pull request from a branch of this repository (Dependabot included) does not
+    # start it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -25,6 +32,9 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
   deny:
+    # A pull request from a branch of this repository (Dependabot included) does not
+    # start it.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
